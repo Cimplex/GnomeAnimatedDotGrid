@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -45,7 +46,7 @@ uniform float debugLayer;
 `;
 
 const FRAGMENT_CODE = `
-vec2 pixel = cogl_tex_coord0_in.xy * resolution;
+vec2 pixel = cogl_tex_coord_in[0].xy * resolution;
 vec2 cell = mod(pixel + spacing * 0.5, spacing) - spacing * 0.5;
 
 // Keep dots crisp at fractional display scaling without expensive multisampling.
@@ -79,61 +80,34 @@ if (debugLayer > 0.5 && pixel.x < 64.0 && pixel.y < 64.0)
 cogl_color_out = vec4(color, 1.0);
 `;
 
+// GNOME 51 removed Shell.GLSLEffect. Clutter.ShaderEffect is now built on
+// Cogl snippets: subclasses return a static snippet and set uniforms by name.
 const DotGridEffect = GObject.registerClass(
-class DotGridEffect extends Shell.GLSLEffect {
-    _uniforms = null;
-
-    vfunc_build_pipeline() {
-        this.add_glsl_snippet(
+class DotGridEffect extends Clutter.ShaderEffect {
+    vfunc_get_static_snippet() {
+        return Cogl.Snippet.new(
             Cogl.SnippetHook.FRAGMENT,
             DECLARATIONS,
-            FRAGMENT_CODE,
-            false
+            FRAGMENT_CODE
         );
     }
 
-    _ensureUniforms() {
-        if (this._uniforms)
-            return;
-
-        this._uniforms = {
-            resolution: this.get_uniform_location('resolution'),
-            elapsed: this.get_uniform_location('elapsed'),
-            spacing: this.get_uniform_location('spacing'),
-            radius: this.get_uniform_location('radius'),
-            dotColor: this.get_uniform_location('dotColor'),
-            backgroundColor: this.get_uniform_location('backgroundColor'),
-            baseOpacity: this.get_uniform_location('baseOpacity'),
-            glowOpacity: this.get_uniform_location('glowOpacity'),
-            circleSize: this.get_uniform_location('circleSize'),
-            circleDirection: this.get_uniform_location('circleDirection'),
-            circleCount: this.get_uniform_location('circleCount'),
-            circleBlur: this.get_uniform_location('circleBlur'),
-            circleSpeed: this.get_uniform_location('circleSpeed'),
-            randomDirection: this.get_uniform_location('randomDirection'),
-            debugLayer: this.get_uniform_location('debugLayer'),
-        };
-    }
-
     update(width, height, elapsed, options) {
-        this._ensureUniforms();
-        const u = this._uniforms;
-
-        this.set_uniform_float(u.resolution, 2, [width, height]);
-        this.set_uniform_float(u.elapsed, 1, [elapsed]);
-        this.set_uniform_float(u.spacing, 1, [options.dotSpacing]);
-        this.set_uniform_float(u.radius, 1, [options.dotSize / 2]);
-        this.set_uniform_float(u.dotColor, 3, options.dotColor);
-        this.set_uniform_float(u.backgroundColor, 3, options.backgroundColor);
-        this.set_uniform_float(u.baseOpacity, 1, [BASE_OPACITY]);
-        this.set_uniform_float(u.glowOpacity, 1, [GLOW_OPACITY]);
-        this.set_uniform_float(u.circleSize, 1, [options.circleSize / 2]);
-        this.set_uniform_float(u.circleDirection, 1, [options.circleDirection]);
-        this.set_uniform_float(u.circleCount, 1, [options.circleCount]);
-        this.set_uniform_float(u.circleBlur, 1, [options.circleBlur]);
-        this.set_uniform_float(u.circleSpeed, 1, [options.circleSpeed]);
-        this.set_uniform_float(u.randomDirection, 1, [options.randomDirection ? 1 : 0]);
-        this.set_uniform_float(u.debugLayer, 1, [options.debugLayer ?? 0]);
+        this.set_uniform_float('resolution', 2, [width, height]);
+        this.set_uniform_float('elapsed', 1, [elapsed]);
+        this.set_uniform_float('spacing', 1, [options.dotSpacing]);
+        this.set_uniform_float('radius', 1, [options.dotSize / 2]);
+        this.set_uniform_float('dotColor', 3, options.dotColor);
+        this.set_uniform_float('backgroundColor', 3, options.backgroundColor);
+        this.set_uniform_float('baseOpacity', 1, [BASE_OPACITY]);
+        this.set_uniform_float('glowOpacity', 1, [GLOW_OPACITY]);
+        this.set_uniform_float('circleSize', 1, [options.circleSize / 2]);
+        this.set_uniform_float('circleDirection', 1, [options.circleDirection]);
+        this.set_uniform_float('circleCount', 1, [options.circleCount]);
+        this.set_uniform_float('circleBlur', 1, [options.circleBlur]);
+        this.set_uniform_float('circleSpeed', 1, [options.circleSpeed]);
+        this.set_uniform_float('randomDirection', 1, [options.randomDirection ? 1 : 0]);
+        this.set_uniform_float('debugLayer', 1, [options.debugLayer ?? 0]);
         this.queue_repaint();
     }
 });

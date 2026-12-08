@@ -1,4 +1,4 @@
-# Animated Dot Grid for GNOME Shell 50
+# Animated Dot Grid for GNOME Shell 51
 
 A subtle animated dot grid rendered procedurally by a small GLSL fragment
 shader. It is placed directly on the stage below GNOME Shell's UI and outside
@@ -64,5 +64,7 @@ Check errors with:
 journalctl --user -f -o cat /usr/bin/gnome-shell
 ```
 
-This version deliberately targets GNOME Shell 50. GNOME 51 removes
-`Shell.GLSLEffect` and will require a small port to `Clutter.ShaderEffect`.
+This version targets GNOME Shell 51, where `Shell.GLSLEffect` was removed and
+`Clutter.ShaderEffect` became snippet-based (`vfunc_get_static_snippet()` plus
+`set_uniform_float(name, components, values)`). The GNOME Shell 50 version,
+built on `Shell.GLSLEffect`, is kept on the `gnome-50` branch.
